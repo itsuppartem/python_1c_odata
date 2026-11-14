@@ -9,7 +9,7 @@ description = "Async Python client for the 1C:Enterprise standard OData interfac
 readme = "README.pypi.md"
 license = "MIT"
 authors = [
-    { name = "Artem Gulyaev", email = "itsuppartem@yandex.ru" },
+    { name = "Artem Gulyaev", email = "serbianartek@gmail.com" },
 ]
 requires-python = ">=3.10"
 dependencies = [
