@@ -23,6 +23,21 @@ async def test_get_returns_json_and_reuses_one_session(fake_odata, infobase):
     assert fake_odata.last["authorization"].startswith("Basic ")
 
 
+async def test_get_tabular_section_row_uses_unquoted_line_number(fake_odata, infobase):
+    # 1C Developer Guide, §17.4.13.1.1: tabular-section row key.
+    ref = "41aa6331-954f-11e3-814b-005056c00008"
+    fake_odata.respond(200, {"LineNumber": 1})
+
+    row = await infobase.get(
+        "Document_РасходТовара_Товары", key={"Ref_Key": ref, "LineNumber": 1}
+    )
+
+    assert row == {"LineNumber": 1}
+    assert fake_odata.last["path"].endswith(
+        f"/Document_РасходТовара_Товары(Ref_Key=guid'{ref}',LineNumber=1)"
+    )
+
+
 async def test_http_error_includes_1c_message(fake_odata, infobase):
     fake_odata.respond(
         400,

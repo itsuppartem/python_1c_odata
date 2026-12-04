@@ -7,6 +7,8 @@ from urllib.parse import quote
 
 from python_1c_odata.literals import guid
 
+EntityKey = str | Mapping[str, str | int]
+
 _ODATA_QUERY_SAFE = "$,'()/:;_!=*"
 
 
@@ -18,7 +20,7 @@ def entity_path(root: str, entity: str) -> str:
     return f"{root.rstrip('/')}/{entity}"
 
 
-def entity_key(entity: str, key: str | Mapping[str, str]) -> str:
+def entity_key(entity: str, key: EntityKey) -> str:
     """``Catalog_X(guid'...')`` or ``Register_X(Name=guid'...',Period=datetime'...')``."""
     if isinstance(key, Mapping):
         inner = ",".join(f"{name}={_key_literal(value)}" for name, value in key.items())
@@ -26,7 +28,7 @@ def entity_key(entity: str, key: str | Mapping[str, str]) -> str:
     return f"{entity}({guid(key)})"
 
 
-def key_path(root: str, entity: str, key: str | Mapping[str, str]) -> str:
+def key_path(root: str, entity: str, key: EntityKey) -> str:
     return f"{root.rstrip('/')}/{entity_key(entity, key)}"
 
 
@@ -73,7 +75,9 @@ def query_string(
     return "?" + "&".join(parts)
 
 
-def _key_literal(value: str) -> str:
+def _key_literal(value: str | int) -> str:
+    if type(value) is int:
+        return str(value)
     text = str(value)
     if text.startswith(("guid'", "datetime'")) or (text.startswith("'") and text.endswith("'")):
         return text

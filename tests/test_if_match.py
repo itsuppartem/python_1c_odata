@@ -1,6 +1,8 @@
 """If-Match / DataVersion on edit, replace, delete."""
 
-from python_1c_odata import Catalog, Document
+import pytest
+
+from python_1c_odata import Catalog, ConcurrencyError, Document
 
 _KEY = "41aa6331-954f-11e3-814b-005056c00008"
 
@@ -37,3 +39,15 @@ async def test_document_edit_forwards_if_match(fake_odata, infobase):
     await Document(infobase, "Заказ").edit(_KEY, {"Number": "1"}, if_match="dv")
     assert fake_odata.last["if_match"] == "dv"
     assert fake_odata.last["method"] == "PATCH"
+
+
+async def test_edit_raises_concurrency_error_on_stale_data_version(fake_odata, infobase):
+    # 1C Developer Guide, §17.4.13.1.5: a version mismatch returns HTTP 412.
+    fake_odata.respond(412, {"odata.error": {"message": {"value": "Версия устарела"}}})
+    with pytest.raises(ConcurrencyError) as error:
+        await Catalog(infobase, "Товары").edit(_KEY, {"Description": "Новое"}, if_match="stale")
+
+    assert fake_odata.last["if_match"] == "stale"
+    assert error.value.status == 412
+    assert error.value.message == "Версия устарела"
+    assert len(fake_odata.requests) == 1

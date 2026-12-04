@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from python_1c_odata.url import entity_key
+from python_1c_odata.url import EntityKey, entity_key
 
 _BASE64_SUFFIX = "_Base64Data"
 
 
-def odata_bind(entity_set: str, guid_or_key: str | Mapping[str, str]) -> str:
+def odata_bind(entity_set: str, guid_or_key: EntityKey) -> str:
     """``odata_bind("Catalog_Организации", guid)`` → ``Catalog_Организации(guid'...')``."""
     return entity_key(entity_set, guid_or_key)
 
@@ -24,7 +22,7 @@ def base64_data(field: str) -> str:
 def bind_field(
     name: str,
     entity_set: str,
-    key: str | Mapping[str, str],
+    key: EntityKey,
 ) -> dict[str, str]:
     """``{"Организация@odata.bind": "Catalog_Организации(guid'...')"}``."""
     return {f"{name}@odata.bind": odata_bind(entity_set, key)}

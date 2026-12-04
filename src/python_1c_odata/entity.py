@@ -11,6 +11,7 @@ from python_1c_odata.filter import Filter, as_filter_text
 from python_1c_odata.page import Page
 from python_1c_odata.presentation import SelectFields
 from python_1c_odata.query import Query
+from python_1c_odata.url import EntityKey
 
 
 class EntitySet:
@@ -27,7 +28,7 @@ class EntitySet:
     def url(
         self,
         *,
-        key: str | Mapping[str, str] | None = None,
+        key: EntityKey | None = None,
         action: str | None = None,
         top: int | None = None,
         skip: int | None = None,
@@ -154,7 +155,7 @@ class EntitySet:
 
     async def get(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         *,
         select: SelectFields | None = None,
         presentations: bool = False,
@@ -181,7 +182,7 @@ class EntitySet:
 
     async def edit(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         data: dict[str, Any],
         *,
         timeout: float | None = None,
@@ -199,7 +200,7 @@ class EntitySet:
 
     async def replace(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         data: dict[str, Any],
         *,
         timeout: float | None = None,
@@ -217,7 +218,7 @@ class EntitySet:
 
     async def delete(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         *,
         timeout: float | None = None,
         if_match: str | None = None,
@@ -249,7 +250,7 @@ class ReadOnlyEntitySet(EntitySet):
 
     async def edit(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         data: dict[str, Any],
         *,
         timeout: float | None = None,
@@ -260,7 +261,7 @@ class ReadOnlyEntitySet(EntitySet):
 
     async def replace(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         data: dict[str, Any],
         *,
         timeout: float | None = None,
@@ -271,7 +272,7 @@ class ReadOnlyEntitySet(EntitySet):
 
     async def delete(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         *,
         timeout: float | None = None,
         if_match: str | None = None,
