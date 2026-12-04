@@ -104,3 +104,18 @@ async def test_builder_count_and_iterate(fake_odata, infobase):
     fake_odata.respond(200, {"value": [{"i": 1}]})
     rows = [row async for row in catalog.where(F("Цена") > 1).iterate(page_size=50)]
     assert rows == [{"i": 1}]
+
+
+async def test_builder_iterate_uses_top_as_page_size_not_total_limit(fake_odata, infobase):
+    fake_odata.respond_sequence(
+        (200, {"value": [{"i": 1}, {"i": 2}]}),
+        (200, {"value": [{"i": 3}]}),
+    )
+    query = Catalog(infobase, "Товары").build().top(2)
+    rows = [row async for row in query.iterate(page_size=50)]
+    assert [row["i"] for row in rows] == [1, 2, 3]
+    pages = [parse_qs(request["query"]) for request in fake_odata.requests]
+    assert [(page["$top"], page["$skip"]) for page in pages] == [
+        (["2"], ["0"]),
+        (["2"], ["2"]),
+    ]

@@ -78,6 +78,7 @@ class Query:
         )
 
     def iterate(self, *, page_size: int = 100) -> AsyncIterator[Any]:
+        """Iterate all pages, using ``top()`` as the page size when specified."""
         size = self._top if self._top is not None else page_size
         return self._entity_set.iterate(
             page_size=size,

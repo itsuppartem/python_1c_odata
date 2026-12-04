@@ -224,7 +224,13 @@ Logs **method**, URL with Cyrillic decoded, **status**, and duration in ms. The 
 
 Shared query options: `top`, `skip`, `select`, `odata_filter` (str or `F`), `expand`, `orderby`, `allowed_only` (1C RLS: `allowedOnly=true`), `inlinecount`.
 
-`edit` / `replace` / `delete` accept `if_match=` and send `If-Match` (optimistic concurrency / `DataVersion`).
+For a composite key, pass integers as `int` and leave string values as `str`. For example, `key={"Ref_Key": ref, "LineNumber": 1}` sends `LineNumber=1`, as shown in the [1C Developer Guide, §17.4.13.1.1](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001372).
+
+Use `build().top(n).execute()` to read at most `n` rows. `build().top(n).iterate()` uses `n` as the page size and keeps reading until the last page. See the [1C Developer Guide on `$top`](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001771).
+
+`edit` / `replace` / `delete` accept `if_match=` and send `If-Match` (optimistic concurrency / `DataVersion`). HTTP `412` raises `ConcurrencyError`; see the [1C Developer Guide, §17.4.13.1.5](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001376) for version checks on `PATCH` and `DELETE`.
+
+`Document.create(..., posting_mode=PostingMode.POST)` creates the document and then sends a separate `Post` request. It returns the creation response; read the document again if you need the updated `Posted` value. If posting raises `ODataError`, `error.created_ref` identifies the saved document and the original status, code, and message are preserved. For recovery from transport failures, call `create` and `post` separately and keep the creation reference before posting. Check the document before retrying an operation with an unknown outcome. See [1C:Fresh, §6.5.1](https://www.1cfresh.com/articles/data_odata) for the posting workflow and server errors.
 
 `$metadata` (XML): `await ib.metadata()`. Entity set names and types (cached after the first fetch):
 
@@ -252,7 +258,7 @@ await CalculationRegister(ib, "Начисления").base(
 ```
 
 GUID in a filter: `guid("41aa-...")` → `guid'41aa-...'`.
-Documents accept both `Date`/`Posted` and `Дата`/`Проведен`.
+Document creation accepts `Date` or `Дата`; use `post()` to set the posting state.
 
 ## What is still missing
 
@@ -505,7 +511,13 @@ print(ib.last_url, ib.last_status)
 
 Общие параметры запроса: `top`, `skip`, `select`, `odata_filter` (строка или `F`), `expand`, `orderby`, `allowed_only` (RLS 1С: `allowedOnly=true`), `inlinecount`.
 
-`edit` / `replace` / `delete` принимают `if_match=` и отправляют `If-Match` (оптимистичная блокировка / `DataVersion`).
+В составном ключе передавайте целые числа как `int`, строки — как `str`. Например, `key={"Ref_Key": ref, "LineNumber": 1}` отправляет `LineNumber=1`, как в [руководстве разработчика 1С, § 17.4.13.1.1](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001372).
+
+`build().top(n).execute()` читает не больше `n` записей. В `build().top(n).iterate()` число `n` задаёт размер страницы, а обход продолжается до последней страницы. См. [описание `$top` на ИТС](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001771).
+
+`edit` / `replace` / `delete` принимают `if_match=` и отправляют `If-Match` (оптимистичная блокировка / `DataVersion`). Ответ HTTP `412` поднимает `ConcurrencyError`; проверка версий для `PATCH` и `DELETE` описана в [руководстве разработчика 1С, § 17.4.13.1.5](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001376).
+
+`Document.create(..., posting_mode=PostingMode.POST)` создаёт документ, затем отдельным запросом вызывает `Post`. Метод возвращает ответ на создание; чтобы узнать актуальное значение `Posted`, прочитайте документ повторно. Если проведение вернуло `ODataError`, в `error.created_ref` доступна ссылка на сохранённый документ, а исходные статус, код и сообщение сохранены. Для восстановления после обрыва связи вызывайте `create` и `post` отдельно и сохраняйте ссылку до проведения. Если результат запроса неизвестен, проверьте документ перед повтором. См. [пример проведения в 1С:Фреш, § 6.5.1](https://www.1cfresh.com/articles/data_odata).
 
 `$metadata` (XML): `await ib.metadata()`. Имена наборов и типы (кэш после первого запроса):
 
@@ -533,7 +545,7 @@ await CalculationRegister(ib, "Начисления").base(
 ```
 
 GUID в фильтре: `guid("41aa-...")` → `guid'41aa-...'`.
-Документы принимают и `Date`/`Posted`, и `Дата`/`Проведен`.
+При создании документа можно передать `Date` или `Дата`; для проведения используйте `post()`.
 
 ## Чего пока нет
 

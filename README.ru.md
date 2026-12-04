@@ -226,7 +226,13 @@ print(ib.last_url, ib.last_status)
 
 Общие параметры запроса: `top`, `skip`, `select`, `odata_filter` (строка или `F`), `expand`, `orderby`, `allowed_only` (RLS 1С: `allowedOnly=true`), `inlinecount`.
 
-`edit` / `replace` / `delete` принимают `if_match=` и отправляют `If-Match` (оптимистичная блокировка / `DataVersion`).
+В составном ключе передавайте целые числа как `int`, строки — как `str`. Например, `key={"Ref_Key": ref, "LineNumber": 1}` отправляет `LineNumber=1`, как в [руководстве разработчика 1С, § 17.4.13.1.1](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001372).
+
+`build().top(n).execute()` читает не больше `n` записей. В `build().top(n).iterate()` число `n` задаёт размер страницы, а обход продолжается до последней страницы. См. [описание `$top` на ИТС](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001771).
+
+`edit` / `replace` / `delete` принимают `if_match=` и отправляют `If-Match` (оптимистичная блокировка / `DataVersion`). Ответ HTTP `412` поднимает `ConcurrencyError`; проверка версий для `PATCH` и `DELETE` описана в [руководстве разработчика 1С, § 17.4.13.1.5](https://its.1c.ru/db/v854doc/bookmark/dev/TI000001376).
+
+`Document.create(..., posting_mode=PostingMode.POST)` создаёт документ, затем отдельным запросом вызывает `Post`. Метод возвращает ответ на создание; чтобы узнать актуальное значение `Posted`, прочитайте документ повторно. Если проведение вернуло `ODataError`, в `error.created_ref` доступна ссылка на сохранённый документ, а исходные статус, код и сообщение сохранены. Для восстановления после обрыва связи вызывайте `create` и `post` отдельно и сохраняйте ссылку до проведения. Если результат запроса неизвестен, проверьте документ перед повтором. См. [пример проведения в 1С:Фреш, § 6.5.1](https://www.1cfresh.com/articles/data_odata).
 
 `$metadata` (XML): `await ib.metadata()`. Имена наборов и типы (кэш после первого запроса):
 
@@ -254,7 +260,7 @@ await CalculationRegister(ib, "Начисления").base(
 ```
 
 GUID в фильтре: `guid("41aa-...")` → `guid'41aa-...'`.
-Документы принимают и `Date`/`Posted`, и `Дата`/`Проведен`.
+При создании документа можно передать `Date` или `Дата`; для проведения используйте `post()`.
 
 ## Чего пока нет
 

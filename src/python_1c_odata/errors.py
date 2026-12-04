@@ -8,6 +8,8 @@ from python_1c_odata.atom import parse_atom_error
 
 
 class ODataError(Exception):
+    """A failed OData response, with ``created_ref`` on failed post-create posting."""
+
     def __init__(
         self,
         status: int,
@@ -19,6 +21,7 @@ class ODataError(Exception):
         self.message = message
         self.body = body
         self.internal_code = internal_code
+        self.created_ref: str | None = None
         super().__init__(f"HTTP {status}: {message}")
 
 

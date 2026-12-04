@@ -50,6 +50,12 @@ def test_composite_key_path_joins_named_parts():
     )
 
 
+def test_numeric_string_in_composite_key_is_still_quoted():
+    assert entity_key("InformationRegister_Коды", {"Code": "001"}) == (
+        "InformationRegister_Коды(Code='001')"
+    )
+
+
 def test_query_string_starts_with_format_json_and_appends_odata_options():
     qs = query_string(
         top=10,

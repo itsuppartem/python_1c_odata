@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from python_1c_odata.entity import EntitySet
+from python_1c_odata.errors import ODataError
 from python_1c_odata.posting import PostingMode
+from python_1c_odata.url import EntityKey
 
 _DATE_FIELDS = ("Date", "Дата")
 _POSTED_FIELDS = ("Posted", "Проведен")
@@ -21,17 +22,23 @@ class Document(EntitySet):
         timeout: float | None = None,
         data_load_mode: bool | None = None,
     ) -> Any:
+        """Return the creation response, before any optional posting request."""
         _reject_posted(data)
         if not any(field in data for field in _DATE_FIELDS):
             raise ValueError("Date cannot be empty")
         created = await super().create(data, timeout=timeout, data_load_mode=data_load_mode)
         if posting_mode != PostingMode.UNPOST:
-            await self.post(created["Ref_Key"], posting_mode, timeout=timeout)
+            ref_key = created["Ref_Key"]
+            try:
+                await self.post(ref_key, posting_mode, timeout=timeout)
+            except ODataError as error:
+                error.created_ref = ref_key
+                raise
         return created
 
     async def edit(
         self,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         data: dict[str, Any],
         *,
         timeout: float | None = None,

@@ -22,7 +22,7 @@ from python_1c_odata.errors import ODataError, error_from_response
 from python_1c_odata.literals import parse_guid
 from python_1c_odata.metadata import EntityTypeInfo, MetadataModel, parse_metadata
 from python_1c_odata.presentation import normalize_select
-from python_1c_odata.url import entity_path, infobase_root, key_path, query_string
+from python_1c_odata.url import EntityKey, entity_path, infobase_root, key_path, query_string
 
 _LOG = logging.getLogger("python_1c_odata")
 
@@ -109,7 +109,7 @@ class Infobase:
         self,
         entity: str,
         *,
-        key: str | Mapping[str, str] | None = None,
+        key: EntityKey | None = None,
         action: str | None = None,
         **query: Any,
     ) -> str:
@@ -142,7 +142,7 @@ class Infobase:
     def _query_format(self) -> str:
         return "atom" if self.format == "atom" else "json"
 
-    async def get(self, entity: str, *, key: str | Mapping[str, str] | None = None, **query: Any) -> Any:
+    async def get(self, entity: str, *, key: EntityKey | None = None, **query: Any) -> Any:
         timeout = query.pop("timeout", None)
         return await self.request("GET", self.url(entity, key=key, **query), timeout=timeout)
 
@@ -151,7 +151,7 @@ class Infobase:
         entity: str,
         *,
         json: Any = None,
-        key: str | Mapping[str, str] | None = None,
+        key: EntityKey | None = None,
         action: str | None = None,
         extra: Mapping[str, str] | None = None,
         timeout: float | None = None,
@@ -169,7 +169,7 @@ class Infobase:
         self,
         entity: str,
         *,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         json: Any,
         timeout: float | None = None,
         if_match: str | None = None,
@@ -187,7 +187,7 @@ class Infobase:
         self,
         entity: str,
         *,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         json: Any,
         timeout: float | None = None,
         if_match: str | None = None,
@@ -205,7 +205,7 @@ class Infobase:
         self,
         entity: str,
         *,
-        key: str | Mapping[str, str],
+        key: EntityKey,
         timeout: float | None = None,
         if_match: str | None = None,
         data_load_mode: bool | None = None,
@@ -359,7 +359,7 @@ class Infobase:
             self._owns_session = True
 
     @staticmethod
-    def _normalize_key(key: str | Mapping[str, str]) -> str | Mapping[str, str]:
+    def _normalize_key(key: EntityKey) -> EntityKey:
         if isinstance(key, Mapping):
             return key
         return parse_guid(key)
